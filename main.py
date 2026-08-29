@@ -101,6 +101,47 @@ def save_config(config_data):
         print(f"❌ Failed to save config to JSONBin: {e}")
 config = load_config()
 
+def build_waiting_embed(member: discord.Member) -> discord.Embed:
+    embed = discord.Embed(
+        description= f"### Status: \n`⏳ Waiting`",
+        color=discord.Color.blue(),
+    )
+    embed.set_thumbnail(url = member.display_avatar)
+    embed.add_field(name = "Channel", value = f"<#{config.get("waiting_channelid")}>")
+    embed.add_field(name = "Started Waiting", value = f"<t:{int(time.time())}:R>")
+    return embed
+
+async def update_waiting_messages_embeds(status: str, member: discord.Member = None, target:int = 0) -> None:
+    target_channelid = config.get("target_channelid") if target == 1 else config.get("second_target_channelid")
+    for message in waiting_messages:
+        embed = message.embeds[0]
+        if status == "joined":
+            embed.description = f"### Status: \n`👥 Joined by {member.display_name}`"
+            embed.set_field_at(
+                1,
+                name = "Started Talking",
+                value = f"<t:{int(time.time())}:R>"
+            )
+            view = build_button_view(member,target_channelid)
+            await message.edit(embed=embed, view = view)
+        elif status == "left":
+            embed.description = f"### Status: \n`❌ Left`"
+            embed.remove_field(1)
+            await message.edit(embed=embed, view=None)
+
+
+def build_button_view(member: discord.Member, channel_id:int = config.get('waiting_channelid')) -> discord.ui.View:
+    view = discord.ui.View()
+    view.add_item(
+        discord.ui.Button(
+            label = f"Go To Voice Channel",
+            style = discord.ButtonStyle.link,
+            url = f"https://discord.com/channels/{member.guild.id}/{channel_id}",
+            emoji = "🔊"
+        )
+    )
+    return view
+
 print("Loaded config from JSONBin")
 @bot.event
 async def on_ready():
@@ -249,6 +290,8 @@ async def cfg(interaction: discord.Interaction): #/config send a message with th
     config_dump = json.dumps(config, indent=4)
     await interaction.response.send_message(f"```json\n{config_dump}\n```", ephemeral=True)
 
+waiting_messages = []
+
 @bot.event
 async def on_voice_state_update(member, before, after): #checks if any member joins the waiting channel with the target role and then moves them to target channel
     if not config['waiting_channelid'] or not config['target_channelid']: # Do nothing if the channels are not configured yet to avoid the bot crashing
@@ -269,6 +312,7 @@ async def on_voice_state_update(member, before, after): #checks if any member jo
                 except Exception as e:
                     print("Move error:", e)
             save_config(config)
+            await update_waiting_messages_embeds("joined", member,2)
         else:
             for waiting_member in list(waiting_channel.members):
                 try:
@@ -279,6 +323,7 @@ async def on_voice_state_update(member, before, after): #checks if any member jo
                 except Exception as e:
                     print("Move error:", e)
             save_config(config)
+            await update_waiting_messages_embeds("joined", member,1)
 
     if after.channel and after.channel.id == config["waiting_channelid"] and before.channel != after.channel: #checks if the channel is the waiting channel and if it has any updates
         user_id = member.id
@@ -299,11 +344,18 @@ async def on_voice_state_update(member, before, after): #checks if any member jo
                     and len(waiting_channel.members) <= 1
             ):
                 if user_id in config["targets"] and len(waiting_channel.members) <= 1 :
+
                     for targetid in config["targets"]: #goes through the target members list and sends them a dm
                          if targetid != member.id:
                              try: #try/except block to prevent the bot from not completing the list if someone blocked it or has dms closed
                                 user = await bot.fetch_user(targetid)
-                                await user.send(f"<@{user_id}> is now waiting for you in <#{config['waiting_channelid']}>")
+
+                                message = await user.send(
+                                    content= f"{member.display_name} is now waiting for you.",
+                                    embed = build_waiting_embed(member),
+                                    view = build_button_view(member)
+                                )
+                                waiting_messages.append(message)
                                 config["notifications_sent"] += 1
                                 await asyncio.sleep(0.5) #waits to try to prevent API limits from discord
                              except discord.Forbidden:
@@ -326,6 +378,11 @@ async def on_voice_state_update(member, before, after): #checks if any member jo
 
         finally:
            pending_notifications.discard(user_id)
+
+    if before.channel and before.channel.id == config.get('waiting_channelid') and before.channel != after.channel: # this checks if the user left/joined another channel other than the waiting room
+        moved_to_target = after.channel and (after.channel.id == config.get('target_channelid') or after.channel.id == config.get('second_target_channelid'))
+        if not moved_to_target:
+            await update_waiting_messages_embeds("left")
 
 @bot.event
 async def on_raw_reaction_add(payload): #adds and removes members from the setup message
