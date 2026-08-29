@@ -313,6 +313,7 @@ async def on_voice_state_update(member, before, after): #checks if any member jo
                     print("Move error:", e)
             save_config(config)
             await update_waiting_messages_embeds("joined", member,2)
+            waiting_messages.clear()
         else:
             for waiting_member in list(waiting_channel.members):
                 try:
@@ -324,6 +325,7 @@ async def on_voice_state_update(member, before, after): #checks if any member jo
                     print("Move error:", e)
             save_config(config)
             await update_waiting_messages_embeds("joined", member,1)
+            waiting_messages.clear()
 
     if after.channel and after.channel.id == config["waiting_channelid"] and before.channel != after.channel: #checks if the channel is the waiting channel and if it has any updates
         user_id = member.id
@@ -383,6 +385,7 @@ async def on_voice_state_update(member, before, after): #checks if any member jo
         moved_to_target = after.channel and (after.channel.id == config.get('target_channelid') or after.channel.id == config.get('second_target_channelid'))
         if not moved_to_target:
             await update_waiting_messages_embeds("left")
+            waiting_messages.clear()
 
 @bot.event
 async def on_raw_reaction_add(payload): #adds and removes members from the setup message
