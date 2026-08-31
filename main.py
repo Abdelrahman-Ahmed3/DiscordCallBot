@@ -122,6 +122,10 @@ async def update_waiting_messages_embeds(status: str, member: discord.Member = N
                 name = "Started Talking",
                 value = f"<t:{int(time.time())}:R>"
             )
+            embed.set_field_at(
+                0,
+                value=f"https://discord.com/channels/{member.guild.id}/{target_channelid}"
+            )
             view = build_button_view(member,target_channelid)
             await message.edit(embed=embed, view = view)
         elif status == "left":
