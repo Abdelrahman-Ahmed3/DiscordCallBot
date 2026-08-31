@@ -124,6 +124,7 @@ async def update_waiting_messages_embeds(status: str, member: discord.Member = N
             )
             embed.set_field_at(
                 0,
+                name = "Channel",
                 value=f"https://discord.com/channels/{member.guild.id}/{target_channelid}"
             )
             view = build_button_view(member,target_channelid)
