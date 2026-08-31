@@ -118,14 +118,14 @@ async def update_waiting_messages_embeds(status: str, member: discord.Member = N
         if status == "joined":
             embed.description = f"### Status: \n`👥 Joined by {member.display_name}`"
             embed.set_field_at(
+                0,
+                name="Channel",
+                value=f"https://discord.com/channels/{member.guild.id}/{target_channelid}"
+            )
+            embed.set_field_at(
                 1,
                 name = "Started Talking",
                 value = f"<t:{int(time.time())}:R>"
-            )
-            embed.set_field_at(
-                0,
-                name = "Channel",
-                value=f"https://discord.com/channels/{member.guild.id}/{target_channelid}"
             )
             view = build_button_view(member,target_channelid)
             await message.edit(embed=embed, view = view)
