@@ -1,7 +1,5 @@
 # Discord Call Bot
 
-Built by [Abdelrahman Ahmed](https://abdoahmed.com/).
-
 This is a bot designed to notify opted-in users when someone joins a specific “waiting room” voice channel; it can be used for study groups, gaming servers, or teams doing a group project. The bot monitors a designated waiting channel, waits the configured delay, notifies opted-in users, and (when applicable) moves members to the target channel, and it will optionally check if it is empty, if it has people then it will send them to the second target channel. The bot is designed to be hosted on Render for free, with the option of self-hosting if preferred.
 
 ## Features
@@ -90,3 +88,5 @@ with what you would like to change.
 ## License
 
 [MIT](https://choosealicense.com/licenses/mit/)
+
+Built by [Abdelrahman Ahmed](https://abdoahmed.com/).
